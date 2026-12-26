@@ -4,6 +4,8 @@
 
 自有代码及资料按 HSL-NC 1.0 授权个人学习、非商业研究和本地修改。商业使用、对外分发及生产部署须另行取得授权。第三方内容适用原许可。
 
+> HSL 1.1 预备修订：[新版非商业条款](LICENSES/HSL-NC-1.1.md) · [新版商业条款](LICENSES/HSL-Commercial-1.1.md) · [发布切换说明](LICENSES/HSL-1.1-ADOPTION.md) · [贡献指南](CONTRIBUTING.md)。尚未正式生效，当前授权不变。商业许可请通过项目官方联系渠道申请，也可在 Issues 发起不含敏感材料的联系请求。
+
 本仓库保存三维看板代码、设备预览和 Blender 源文件。与同版本的 huineng-platform 配套使用。
 
 ## 还原目录
