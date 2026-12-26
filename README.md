@@ -1,5 +1,9 @@
 # 汇能智能三维模型
 
+**© 2026 SAKUSKY · 保留权利**　[许可范围](LICENSE) · [非商业条款](LICENSES/HSL-NC-1.0.md) · [商业条款](LICENSES/HSL-Commercial-1.0.md) · [第三方声明](THIRD_PARTY_NOTICES.md)
+
+协作限于已授权的项目任务。非商业使用须有明确的版本声明，商业使用须另行书面授权。
+
 本仓库保存三维看板代码、设备预览和 Blender 源文件。与同版本的 huineng-platform 配套使用。
 
 ## 还原目录
@@ -19,4 +23,4 @@
 Blender 源文件保留正式保存版本，排除自动备份。`内部资料/` 与 `汇能智能/` 同级，可与同版本的 huineng-docs 合并。
 
 
-[六仓还原步骤与脚本](https://github.com/SAKUSKYS/huineng-platform/tree/dev-20261226.1/workspace) · 开发快照 `dev-20261226.1`
+[六仓还原步骤与脚本](https://github.com/SAKUSKYS/huineng-platform/tree/dev-20261226.2/workspace) · 许可快照 `dev-20261226.2`
