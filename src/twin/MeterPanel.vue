@@ -4,6 +4,7 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { ChevronLeft, ChevronRight, X } from 'lucide-vue-next'
 import { meterName, type MeterPage } from './meterReadings'
 import { sampleClock, type TwinFrame } from './catalog'
+import { sourceBadge } from '../readingEvidence'
 
 const props = defineProps<{ id: string; frame: TwinFrame; pages: MeterPage[]; index: number; bit?: 0 | 1 }>()
 const emit = defineEmits<{ close: []; change: [index: number] }>()
@@ -29,7 +30,7 @@ onBeforeUnmount(() => {
       <button type="button" aria-label="关闭仪表" @click="emit('close')"><X :size="17" /></button>
     </div>
     <div class="meter-face" :class="{ dim: !latest }">
-      <div class="meter-title"><b>{{ page?.title || '仪表' }}</b><span>{{ frame.source }}</span>
+      <div class="meter-title"><b>{{ page?.title || '仪表' }}</b><span v-if="sourceBadge(frame.source)">{{ sourceBadge(frame.source) }}</span>
         <time>{{ latest ? '最近 ' + sampleClock(latest) : '无有效读数' }}</time>
       </div>
       <small v-if="frame.issues.has(id + '.s')" class="meter-issue">开关 {{ id }}.s · {{ frame.issues.get(id + '.s') }}</small>

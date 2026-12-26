@@ -8,7 +8,7 @@ import { allows, canOpen, canReadHistory } from '../permissions'
 import { isDistributionProject } from '../projectProfile'
 import { platformRouteRestriction } from '../platformAuthorization'
 import { qualityText } from '../useWorkbench'
-import { healthLabel } from '../readingEvidence'
+import { healthLabel, sourceBadge } from '../readingEvidence'
 import { energyEquipment, equipment, findDevice, sampleClock, viewedDevice, type TwinFrame, type Zone } from './catalog'
 import { groupReadings, pointName } from './readingGroups'
 import TwinTrend from './TwinTrend.vue'
@@ -175,7 +175,7 @@ watch(() => primary.value?.id, async id => {
             <strong>{{ display(metric.value, primaryId) }}</strong><span>{{ metric.unit }}</span>
           </div>
           <div class="sample" :title="frame.hint(primaryId)"><span>{{ metric.label }}</span>
-            <time v-if="sampleTime" :title="factory ? '三条支路中最早的采样时间' : '采样时间'">{{ frame.source }} · {{ sampleClock(sampleTime) }}</time>
+            <time v-if="sampleTime" :title="factory ? '三条支路中最早的采样时间' : '采样时间'">{{ [sourceBadge(frame.source), sampleClock(sampleTime)].filter(Boolean).join(' · ') }}</time>
           </div>
         </div>
         <p v-if="issueId && frame.issues.has(issueId)" class="sample-issue">{{ frame.hint(issueId) }}</p>
