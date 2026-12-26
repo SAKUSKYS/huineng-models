@@ -1,0 +1,33 @@
+# 本机配置与凭据
+.env
+.env.*
+!.env.example
+*.local.json
+*.pem
+*.key
+*.p12
+*.pfx
+*.token
+*.sqlite*
+*.db
+
+# 临时输出和备份
+.DS_Store
+Thumbs.db
+desktop.ini
+~$*
+*.tmp
+*.swp
+*.bak
+*.log
+*~
+.qa/
+.cache/
+__pycache__/
+node_modules/
+dist/
+tmp/
+
+# Blender 自动备份
+*.blend[0-9]*
+*.blend@

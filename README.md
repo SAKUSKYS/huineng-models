@@ -1,0 +1,22 @@
+# 汇能智能三维模型
+
+本仓库保存三维看板代码、设备预览和 Blender 源文件。与同版本的 huineng-platform 配套使用。
+
+## 还原目录
+
+在开发工作目录中将平台工程放到“汇能智能”下，按下表合并文件。保留同名目录内的其他文件。
+
+| 仓库路径 | 原始位置及还原目标 |
+| --- | --- |
+| `src/twin/` | `汇能智能/src/twin/` |
+| `public/twin-preview/` | `汇能智能/public/twin-preview/` |
+| `public/twin-tiles/` | `汇能智能/public/twin-tiles/` |
+| `scripts/render-twin.mjs` | `汇能智能/scripts/render-twin.mjs` |
+| `内部资料/三维模型/` | `内部资料/三维模型/` |
+
+完成合并并安装平台依赖后，可在 `汇能智能/` 下运行 `node scripts/render-twin.mjs` 从前端模型重新生成两组 WebP 图片。默认使用 Edge，也可通过 `HUINENG_TEST_BROWSER` 指定兼容浏览器的可执行文件。
+
+Blender 源文件保留正式保存版本，排除自动备份。`内部资料/` 与 `汇能智能/` 同级，可与同版本的 huineng-docs 合并。
+
+
+[六仓还原步骤与脚本](https://github.com/SAKUSKYS/huineng-platform/tree/dev-20261226.1/workspace) · 开发快照 `dev-20261226.1`
