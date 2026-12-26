@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { rotorDrives } from './rotorMotion'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 
 export type Point = [number, number, number]
@@ -23,6 +24,19 @@ export class Parts {
   private pose = new THREE.Matrix4()
   private panel?: THREE.Matrix4
   private dials: THREE.Matrix4[] = []
+  private rotors: THREE.Group[] = []
+
+  // Capture the current shaft frame, including local tilt and nested scale.
+  // Only the rotating assembly gets separate buffers. Its guard stays batched.
+  rotor(axis: 'x' | 'y' | 'z', rpm: number, build: (r: Parts) => void, cooling = false) {
+    const parts = new Parts()
+    build(parts)
+    const rotor = parts.finish()
+    this.pose.decompose(rotor.position, rotor.quaternion, rotor.scale)
+    rotorDrives.set(rotor, { axis, rpm, cooling })
+    rotor.children.forEach(mesh => { mesh.castShadow = false })
+    this.rotors.push(rotor)
+  }
 
   markDial() {
     this.dials.push(this.pose.clone().multiply(new THREE.Matrix4().makeTranslation(0, .009, .059)))
@@ -135,6 +149,7 @@ export class Parts {
       mesh.castShadow = mesh.receiveShadow = name !== 'lamp'
       group.add(mesh)
     }
+    for (const rotor of this.rotors) group.add(rotor)
     if (this.indicator) group.add(this.indicator)
     if (this.panel) screenFrames.set(group, this.panel)
     if (this.dials.length) dialFrames.set(group, this.dials)
@@ -224,13 +239,15 @@ export function lettering(p: Parts, text: string, x: number, y: number, z: numbe
   }
 }
 
-export function fan(p: Parts, x: number, y: number, z: number, size: number) {
+export function fan(p: Parts, x: number, y: number, z: number, size: number, cooling = false) {
   p.at(x, y, z, [0, 0, 0], () => {
     p.cyl(steel, 0, 0, 0, 1, .124, 'y', 40)
     p.cyl(ink, 0, .072, 0, .915, .04, 'y', 40)
-    for (let i = 0; i < 7; i++) p.at(0, .119, 0, [0, i * 2 * pi / 7, 0], () =>
-      p.at(.516, 0, .08, [.245, -.365, 0], () => p.box(steel, 0, 0, 0, .718, .045, .27, .021)))
-    p.cyl(alloy, 0, .149, 0, .196, .162)
+    p.rotor('y', 52, r => {
+      for (let i = 0; i < 7; i++) r.at(0, .119, 0, [0, i * 2 * pi / 7, 0], () =>
+        r.at(.516, 0, .08, [.245, -.365, 0], () => r.box(steel, 0, 0, 0, .718, .045, .27, .021)))
+      r.cyl(alloy, 0, .149, 0, .196, .162)
+    }, cooling)
     for (let i = 1; i <= 5; i++) p.add(new THREE.TorusGeometry(i * .174 + .064, .013, 5, 32), graphite, 0, .206, 0, [1, 1, 1], [pi / 2, 0, 0])
     for (let i = 0; i < 4; i++) p.at(0, .202, 0, [0, i * pi / 4, 0], () => p.box(graphite, 0, 0, 0, 1.94, .036, .031))
   }, size)

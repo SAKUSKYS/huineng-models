@@ -209,11 +209,13 @@ function centrifugalFan(p: Parts) {
     scroll.holes.push(eye)
     p.add(new T.ExtrudeGeometry(scroll, { depth: .698, bevelEnabled: false, curveSegments: 24 }), paint, 0, 0, -.349)
     p.cyl(graphite, 0, 0, -.319, .47, .083, 'z', 48)
-    for (let i = 0; i < 12; i++) p.at(0, 0, .064, [0, 0, i * pi / 6], () =>
-      p.at(.297, 0, 0, [0, 0, -.384], () => p.box(alloy, 0, 0, 0, .351, .029, .414)))
-    p.cyl(steel, 0, 0, .087, .167, .558, 'z', 28)
-    p.cyl(amber, 0, 0, .372, .119, .054, 'z', 24)
-    p.cyl(graphite, 0, 0, .413, .055, .042, 'z', 6)
+    p.rotor('z', -32, r => {
+      for (let i = 0; i < 12; i++) r.at(0, 0, .064, [0, 0, i * pi / 6], () =>
+        r.at(.297, 0, 0, [0, 0, -.384], () => r.box(alloy, 0, 0, 0, .351, .029, .414)))
+      r.cyl(steel, 0, 0, .087, .167, .558, 'z', 28)
+      r.cyl(amber, 0, 0, .372, .119, .054, 'z', 24)
+      r.cyl(graphite, 0, 0, .413, .055, .042, 'z', 6)
+    })
     // Bell mouth and wire inlet guard, open through to the impeller.
     const profile = [[.451, .342], [.451, .445], [.467, .503], [.511, .545], [.549, .556],
       [.549, .524], [.494, .492], [.482, .442], [.482, .342]]

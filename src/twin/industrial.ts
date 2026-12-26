@@ -196,12 +196,14 @@ export function windTurbine(p: Parts) {
   p.cyl(blue, 0, level, 2.362, 1.17, .176, 'z', 32)
   const blade = rotorBlade()
   p.at(0, level, 3.42, [-.067, 0, 0], () => {
-    p.cyl(white, 0, 0, -.132, 1.242, 1.838, 'z', 36)
-    p.add(new T.SphereGeometry(1, 32, 18), enamel, 0, 0, .708, [1.247, 1.247, 1.521])
-    for (let i = 0; i < 3; i++) p.at(0, 0, 0, [0, 0, .215 + i * pi * 2 / 3], () => {
-      p.cyl(alloy, 0, 1.064, 0, .669, .414, 'y', 24)
-      p.cyl(graphite, 0, 1.306, 0, .599, .112, 'y', 24)
-      blade.forEach((section, index) => p.add(section, index % 2 ? red : white))
+    p.rotor('z', -11, r => {
+      r.cyl(white, 0, 0, -.132, 1.242, 1.838, 'z', 36)
+      r.add(new T.SphereGeometry(1, 32, 18), enamel, 0, 0, .708, [1.247, 1.247, 1.521])
+      for (let i = 0; i < 3; i++) r.at(0, 0, 0, [0, 0, .215 + i * pi * 2 / 3], () => {
+        r.cyl(alloy, 0, 1.064, 0, .669, .414, 'y', 24)
+        r.cyl(graphite, 0, 1.306, 0, .599, .112, 'y', 24)
+        blade.forEach((section, index) => r.add(section, index % 2 ? red : white))
+      })
     })
   })
 }

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import SimulationSwitchButton from '../SimulationSwitchButton.vue'
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
-import { ArrowLeft, Box, ChevronRight, Crosshair, Eye, EyeOff, Map as MapIcon, Minus, Mouse, Pause, Plus, Rotate3d } from 'lucide-vue-next'
+import { ArrowLeft, Box, ChevronRight, Crosshair, Eye, EyeOff, Fan, Map as MapIcon, Minus, Mouse, Pause, Plus, Rotate3d } from 'lucide-vue-next'
 import { findDevice, viewedDevice, zones, type Selection, type Pin, type SwitchStates, type TwinFrame } from './catalog'
 import { layoutLabels } from './labels'
 import { layoutCallouts } from './callouts'
@@ -27,6 +27,8 @@ const ready = ref(false)
 const moving = ref(false)
 const labels = ref(true)
 const orbiting = ref(false)
+const hasRotors = ref(false)
+const spinning = ref(false)
 const top = ref(false)
 const scale = ref(1)
 const azimuth = ref(0)
@@ -81,7 +83,7 @@ const north = computed(() => ({ transform: 'rotate(' + (azimuth.value * 180 / Ma
 const showPins = computed(() => !fallback.value && ready.value && !moving.value && !inspected.value && labels.value && props.pins.length > 0)
 let viewer: ReturnType<typeof mountViewer> | undefined
 const { inspected, index, inspect, pages, syncView } = useInstruments(props,
-  () => viewedDevice(props.view), () => model.value, () => fallback.value ? undefined : viewer)
+  () => viewedDevice(props.view), () => props.view.instance ?? model.value, () => fallback.value ? undefined : viewer)
 let alive = true
 function project(points: Projection[], radians: number, zoom: number) {
   if (!canvas.value) return
@@ -146,13 +148,14 @@ onMounted(async () => {
     viewer = runtime.mountViewer(canvas.value, {
       pose: project, inspect, choose: id => emit('choose', id), hover: id => { focused.value = id },
       moving: value => { moving.value = value },
+      rotors: (available, enabled) => { hasRotors.value = available; spinning.value = enabled },
       stop: () => { orbiting.value = false }, lost: showStill,
     })
     viewer.setCallouts(expanded.value)
     loadModel()
   } catch (error) { console.error('三维渲染未就绪', error); showStill() }
 })
-watch(model, loadModel, { flush: 'post' })
+watch([model, () => props.view.instance], loadModel, { flush: 'post' })
 watch(expanded, enabled => viewer?.setCallouts(enabled))
 watch(() => props.switches, switches => viewer?.setSwitches(switches))
 onBeforeUnmount(() => { alive = false; viewer?.dispose() })
@@ -236,6 +239,9 @@ onBeforeUnmount(() => { alive = false; viewer?.dispose() })
         <button type="button" :title="orbiting ? '暂停旋转' : '自动旋转'" :aria-label="orbiting ? '暂停旋转' : '自动旋转'" :aria-pressed="orbiting" @click="rotate">
           <Pause v-if="orbiting"/><Rotate3d v-else/>
         </button>
+        <button v-if="hasRotors" type="button" :aria-pressed="spinning" aria-label="风扇负荷联动示意"
+          :title="(spinning ? '暂停' : '开启') + '风扇负荷联动示意（依据空调回路功率、流量和开关状态）'"
+          @click="viewer?.setRotors(!spinning)"><Fan /></button>
         <button v-if="pins.length && !inspected" type="button" :title="labels ? '隐藏标签' : '显示标签'" :aria-label="labels ? '隐藏标签' : '显示标签'"
           :aria-pressed="labels" @click="labels = !labels"><Eye v-if="labels" /><EyeOff v-else /></button>
       </div>

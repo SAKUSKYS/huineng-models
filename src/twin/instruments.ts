@@ -59,6 +59,7 @@ const lv = [
   probe([.65, .78, -.1], '柜温与相电压', 'temp ua ub uc'),
 ]
 function instrument(device: string) {
+  if (/^pv\d+$/.test(device)) return sensors.pv1
   if (isDistributionProject && device.startsWith('out')) return lv
   return Object.hasOwn(sensors, device) ? sensors[device] : device.startsWith('hv-') ? hv : lv
 }

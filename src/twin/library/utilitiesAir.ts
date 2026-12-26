@@ -71,9 +71,11 @@ function coil(p: Parts) {
       for (const t of sides) {
         p.cyl(steel, t * .548, 0, 0, .517, .067, 'x', 40)
         p.cyl(ink, t * .584, 0, 0, .438, .017, 'x', 40)
-        for (let i = 0; i < 24; i++) p.at(t * .602, 0, 0, [i * pi / 12, 0, 0], () =>
-          p.box(alloy, 0, .349, 0, .039, .148, .034))
-        p.cyl(graphite, t * .614, 0, 0, .159, .056, 'x')
+        p.rotor('x', 18, r => {
+          for (let i = 0; i < 24; i++) r.at(t * .602, 0, 0, [i * pi / 12, 0, 0], () =>
+            r.box(alloy, 0, .349, 0, .039, .148, .034))
+          r.cyl(graphite, t * .614, 0, 0, .159, .056, 'x')
+        })
       }
     })
   }
@@ -172,10 +174,12 @@ function axial(p: Parts) {
     blade.quadraticCurveTo(.661, .043, .164, .123)
     blade.closePath()
     const foil = new ExtrudeGeometry(blade, { depth: .039, bevelEnabled: false, curveSegments: 9 })
-    for (let i = 0; i < 7; i++) p.at(0, 0, .285, [0, 0, i * 2 * pi / 7], () =>
-      p.add(foil, alloy, 0, 0, 0, [1, 1, 1], [.584, 0, 0]))
-    p.cyl(steel, 0, 0, .26, .247, .403, 'z', 32)
-    p.cyl(amber, 0, 0, .472, .179, .042, 'z', 32)
+    p.rotor('z', -55, r => {
+      for (let i = 0; i < 7; i++) r.at(0, 0, .285, [0, 0, i * 2 * pi / 7], () =>
+        r.add(foil, alloy, 0, 0, 0, [1, 1, 1], [.584, 0, 0]))
+      r.cyl(steel, 0, 0, .26, .247, .403, 'z', 32)
+      r.cyl(amber, 0, 0, .472, .179, .042, 'z', 32)
+    })
     for (let i = 1; i <= 5; i++) p.rim(graphite, 0, 0, .594, .192 * i, .012, 'z', 48)
     for (let i = 0; i < 4; i++) p.at(0, 0, .571, [0, 0, pi / 8 + i * pi / 4], () =>
       p.box(graphite, 0, 0, 0, 2.143, .019, .022))

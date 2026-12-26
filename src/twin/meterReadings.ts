@@ -3,6 +3,7 @@ import { energyEquipment, findDevice, pinReading } from './catalog'
 import { pointName } from './readingGroups'
 
 export function meterName(id: string) {
+  if (/^pv\d+$/.test(id)) return '光伏逆变器'
   return findDevice(id)?.name ?? energyEquipment.find(item => item.id === id)?.name
 }
 

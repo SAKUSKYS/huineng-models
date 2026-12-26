@@ -4,6 +4,7 @@ import { makeScene, rendererFor, viewKey, type RenderView } from './scene'
 import { applyShot, fitShot, interpolateShot, matchViews, meterShot, readShot, sceneBlend, type Shot, type Stage } from './cameraMotion'
 import { prefersReducedMotion, subscribeReducedMotion } from '../motionPreference'
 import { attachDisplays } from './liveDisplays'
+import { rotorMotion } from './rotorMotion'
 import type { Point } from '../model'
 import type { MeterPage } from './meterReadings'
 import type { SwitchStates } from './catalog'
@@ -12,6 +13,7 @@ export type Projection = { id: string; x: number; y: number }
 type ViewerEvents = {
   pose: (points: Projection[], azimuth: number, zoom: number) => void
   moving?: (value: boolean) => void
+  rotors?: (available: boolean, enabled: boolean) => void
   choose: (id: string) => void
   inspect?: (id: string) => void
   hover: (id?: string) => void
@@ -25,7 +27,8 @@ export function mountViewer(canvas: HTMLCanvasElement, events: ViewerEvents, mod
   const ray = new Raycaster()
   let scene: Stage | null = null
   let controls: OrbitControls | null = null
-  let anchors: { id: string; pos: Vector3 }[] = []
+  let anchors: { id: string; pos: Vector3; blade?: Vector3 }[] = []
+  let trackedPart = ''
   const lamps = new Map<string, MeshBasicMaterial[]>()
   let displays: ReturnType<typeof attachDisplays> = []
   let inspection: { screens: Mesh[]; previous: Shot } | undefined
@@ -40,10 +43,29 @@ export function mountViewer(canvas: HTMLCanvasElement, events: ViewerEvents, mod
   let disposed = false, active = true, callouts = false
   const lifetime = new AbortController()
   const signal = lifetime.signal
+  const motion = matchMedia('(prefers-reduced-motion: reduce)')
+  let enabled = !prefersReducedMotion() && !motion.matches
+  let rotors: ReturnType<typeof rotorMotion> | undefined
+  let poseDirty = true, dirty = true
   function request() {
+    dirty = true
+    schedule()
+  }
+  function schedule() {
     if (!disposed && !job && active && !document.hidden) job = requestAnimationFrame(paint)
   }
+  function setRotors(value: boolean) {
+    enabled = value
+    events.rotors?.(!!rotors?.available, enabled)
+    request()
+  }
+  function reduceRotors() {
+    rotors?.halt()
+    setRotors(false)
+  }
+  motion.addEventListener('change', () => { if (motion.matches) reduceRotors() }, { signal })
   function apply(shot: Shot) {
+    poseDirty = true
     if (!scene || !controls) return
     controls.target.copy(shot.target)
     applyShot(scene, shot, width / height)
@@ -86,6 +108,7 @@ export function mountViewer(canvas: HTMLCanvasElement, events: ViewerEvents, mod
     request()
   }
   const unsubscribe = subscribeReducedMotion(reduced => {
+    if (reduced) reduceRotors()
     if (reduced && flight) {
       apply(flight.to)
       finish()
@@ -108,13 +131,21 @@ export function mountViewer(canvas: HTMLCanvasElement, events: ViewerEvents, mod
     fly(meterShot(scene, screens, previous, width, height, controls.maxZoom), 690)
   }
   function setReadings(pages: Map<string, MeterPage>, live: Map<string, Point>) {
+    if (mode === 'monitor' && rotors?.available) {
+      rotors.readings(live, performance.now())
+      if (enabled) request()
+    }
     for (const panel of displays) if (panel.draw(pages.get(panel.id), live)) request()
   }
   function paint(time: number) {
     job = 0
-    if (!scene || !controls || !width || !height || !active || disposed) return
-    const delta = Math.min(0.05, (time - previousTime) / 1000)
+    if (!scene || !controls || !width || !height || !active || document.hidden || disposed) return
+    // Cap rotor-only paints at 30 Hz. Camera and telemetry updates stay immediate.
+    if (!dirty && time - previousTime < 32) { schedule(); return }
+    dirty = false
+    const delta = previousTime ? MathUtils.clamp((time - previousTime) / 1000, 0, .1) : 0
     previousTime = time
+    if (rotors?.advance(delta, time, enabled)) schedule()
     let rendered = false
     if (flight) {
       // A shader compile or a hidden tab should not skip an entire flight.
@@ -155,14 +186,18 @@ export function mountViewer(canvas: HTMLCanvasElement, events: ViewerEvents, mod
       renderer.render(scene.scene, scene.camera)
       needsShadow = false
     }
+    if (controls.autoRotate) request()
+    // Only a selected blade needs re-projection while the camera is stationary.
+    if (!poseDirty && !trackedPart) return
+    poseDirty = false
     const { camera } = scene
-    const result = anchors.map(({ id, pos }) => {
-      const point = pos.clone().project(camera)
+    const result = anchors.map(({ id, pos, blade }) => {
+      const point = blade && rotors?.shaft ? blade.clone().applyMatrix4(rotors.shaft.matrixWorld) : pos.clone()
+      point.project(camera)
       return { id, x: (point.x + 1) * width / 2, y: (1 - point.y) * height / 2 }
     })
     const offset = camera.position.clone().sub(controls.target)
     events.pose(result, Math.atan2(offset.x, offset.z), camera.zoom)
-    if (controls.autoRotate) request()
   }
   function setCallouts(value: boolean) {
     if (value === callouts) return
@@ -196,6 +231,7 @@ export function mountViewer(canvas: HTMLCanvasElement, events: ViewerEvents, mod
     // Canvas resizing clears the drawing buffer. Redraw before the next
     // browser paint, including when a side panel changes the available area.
     cancelAnimationFrame(job)
+    dirty = poseDirty = true
     paint(performance.now())
   }
   function pause() {
@@ -239,6 +275,10 @@ export function mountViewer(canvas: HTMLCanvasElement, events: ViewerEvents, mod
     controls?.dispose()
     inspection = undefined
     scene = next
+    previousTime = 0
+    poseDirty = true
+    rotors = rotorMotion(scene.subject, mode === 'library')
+    events.rotors?.(rotors.available, enabled)
     displays = view.zone === 'standalone' || view.zone === 'campus' ? [] : attachDisplays(scene.subject)
     lamps.clear()
     scene.subject.traverse(part => {
@@ -250,7 +290,12 @@ export function mountViewer(canvas: HTMLCanvasElement, events: ViewerEvents, mod
     })
     setSwitches(switches)
     needsShadow = true
-    anchors = Object.entries(locations ?? scene.anchors).map(([id, vector]) => ({ id, pos: new Vector3(...vector) }))
+    trackedPart = ''
+    anchors = Object.entries(locations ?? scene.anchors).map(([id, vector]) => {
+      const pos = new Vector3(...vector)
+      const blade = (id === '风机叶片' || id === '叶轮') ? rotors?.shaft?.worldToLocal(pos.clone()) : undefined
+      return { id, pos, blade }
+    })
     controls = new OrbitControls(scene.camera, canvas)
     controls.target.copy(scene.center)
     controls.cursor.copy(scene.center)
@@ -264,7 +309,7 @@ export function mountViewer(canvas: HTMLCanvasElement, events: ViewerEvents, mod
     controls.zoomSpeed = 1.1
     controls.rotateSpeed = 0.72
     controls.autoRotateSpeed = 0.85
-    controls.addEventListener('change', request)
+    controls.addEventListener('change', () => { poseDirty = true; request() })
     controls.addEventListener('start', pause)
     controls.update()
     measure()
@@ -299,9 +344,11 @@ export function mountViewer(canvas: HTMLCanvasElement, events: ViewerEvents, mod
   }
   function locate(id: string) {
     const anchor = anchors.find(point => point.id === id)
+    trackedPart = anchor?.blade ? id : ''
     if (!scene || !controls || !anchor) return
     const shot = flight?.to ?? readShot(scene, controls.target)
-    fly({ ...shot, target: anchor.pos.clone() }, 450)
+    const target = anchor.blade && rotors?.shaft ? rotors.shaft.getWorldPosition(new Vector3()) : anchor.pos.clone()
+    fly({ ...shot, target }, 450)
   }
   function orbit() {
     if (!controls) return false
@@ -356,13 +403,18 @@ export function mountViewer(canvas: HTMLCanvasElement, events: ViewerEvents, mod
       events.inspect?.(id.slice(6))
     } else if (id) events.choose(id)
   }, { signal })
-  canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); events.lost() }, { signal })
-  document.addEventListener('visibilitychange', request, { signal })
+  canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); active = false; events.lost() }, { signal })
+  function visibilityChanged() {
+    previousTime = 0
+    if (!active || document.hidden) { cancelAnimationFrame(job); job = 0 }
+    else request()
+  }
+  document.addEventListener('visibilitychange', visibilityChanged, { signal })
   const observer = new ResizeObserver(resize)
   observer.observe(canvas)
   const visible = new IntersectionObserver(entries => {
     active = entries[0].isIntersecting
-    if (active) request()
+    visibilityChanged()
   })
   visible.observe(canvas)
   function dispose() {
@@ -379,5 +431,5 @@ export function mountViewer(canvas: HTMLCanvasElement, events: ViewerEvents, mod
     renderer.dispose()
     renderer.forceContextLoss()
   }
-  return { setView, inspectScreen, setSwitches, setReadings, setCallouts, reset, locate, orbit, zoom, nudge, dispose }
+  return { setView, setRotors, inspectScreen, setSwitches, setReadings, setCallouts, reset, locate, orbit, zoom, nudge, dispose }
 }

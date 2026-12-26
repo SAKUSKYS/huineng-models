@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
-import { Crosshair, Download, LoaderCircle, Minus, Pause, Plus, Rotate3d } from 'lucide-vue-next'
+import { Crosshair, Download, LoaderCircle, Minus, Pause, Play, Plus, Rotate3d } from 'lucide-vue-next'
 import { modelLibrary, modelView, partLocations, type LibraryModel } from './modelLibrary'
 import type { mountViewer, Projection } from './viewer'
 import type { Point } from '../model'
@@ -25,6 +25,8 @@ const still = ref(false)
 const ready = ref(false)
 const zoom = ref(100)
 const rotating = ref(false)
+const hasRotors = ref(false)
+const spinning = ref(false)
 const saving = ref(false)
 const failed = ref(false)
 let viewer: ReturnType<typeof mountViewer> | undefined
@@ -100,6 +102,7 @@ onMounted(async () => {
       },
       inspect, choose: id => emit('select', id),
       moving: value => { moving.value = value },
+      rotors: (available, enabled) => { hasRotors.value = available; spinning.value = enabled },
       hover: id => { hover.value = id },
       stop: () => { rotating.value = false },
       lost: fallback,
@@ -109,7 +112,7 @@ onMounted(async () => {
 })
 watch(() => props.switches, states => viewer?.setSwitches(states))
 watch(() => props.part, part => {
-  if (!part) return
+  if (!part) { viewer?.locate(''); return }
   if (inspected.value) inspect()
   // In reduced-motion mode the camera moves immediately, but the new screen
   // coordinates arrive on the next paint. Do not expose a stale pick target.
@@ -131,6 +134,11 @@ onBeforeUnmount(() => { active = false; viewer?.dispose() })
         <i></i><b>{{ marker.id }}</b>
       </div>
       <button v-if="model.device && pages.length" v-show="!inspected" class="mp-inspect" type="button" @click="inspect(model.device)">查看仪表</button>
+      <button v-if="hasRotors && !still && !inspected" class="mp-rotors" type="button"
+        :aria-pressed="spinning" :title="spinning ? '暂停叶轮演示，转速仅供示意' : '播放叶轮演示，转速仅供示意'"
+        @click="viewer?.setRotors(!spinning)">
+        <Pause v-if="spinning" :size="14" /><Play v-else :size="14" />{{ spinning ? '暂停演示' : '叶轮演示' }}
+      </button>
       <Transition name="meter">
         <MeterPanel v-if="inspected" :id="inspected" :frame="frame" :pages="pages" :index="index" :bit="switches[inspected]"
           @change="index = $event" @close="inspect()" />
@@ -166,7 +174,12 @@ onBeforeUnmount(() => { active = false; viewer?.dispose() })
   background: radial-gradient(ellipse at 50% 45%, color-mix(in srgb, var(--theme-link) 10%, transparent), transparent 75%), var(--ml-tile);
 }
 .mp-viewport .mp-inspect { position: absolute; left: 10px; top: 10px; border-radius: var(--ml-control); border: 1px solid var(--ml-line); background: var(--theme-surface-raised); color: var(--theme-link); padding: 5px 9px; font-size: 13px; }
-.mp-viewport .mp-inspect:hover { border-color: currentColor; }
+.mp-viewport .mp-rotors {
+  position: absolute; right: 10px; top: 10px; display: flex; align-items: center; gap: 5px;
+  border-radius: var(--ml-control); border: 1px solid var(--ml-line); background: var(--theme-surface-raised);
+  color: var(--theme-link); padding: 5px 9px; font-size: 13px; cursor: pointer;
+}
+.mp-viewport .mp-inspect:hover, .mp-viewport .mp-rotors:hover { border-color: currentColor; }
 .mp-viewport { position: relative; min-height: 0; overflow: hidden; }
 .mp-viewport canvas, .mp-viewport img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
 .mp-viewport canvas { cursor: grab; touch-action: none; }

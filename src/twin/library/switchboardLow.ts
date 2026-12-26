@@ -11,9 +11,11 @@ export function intake(p: Parts, x: number, y: number, z: number, r: number) {
   p.at(x, y, z, [0, 0, 0], () => {
     p.cyl(steel, 0, 0, 0, 1, .118, 'z', 24)
     p.cyl(ink, 0, 0, .064, .94, .034, 'z', 24)
-    for (let j = 0; j < 7; j++) p.at(0, 0, .112, [0, 0, j * 2 * pi / 7], () =>
-      p.at(.036, .531, 0, [.052, .244, .36], () => p.box(graphite, 0, 0, 0, .304, .601, .055)))
-    p.cyl(steel, 0, 0, .16, .211, .1, 'z')
+    p.rotor('z', -49, r => {
+      for (let j = 0; j < 7; j++) r.at(0, 0, .112, [0, 0, j * 2 * pi / 7], () =>
+        r.at(.036, .531, 0, [.052, .244, .36], () => r.box(graphite, 0, 0, 0, .304, .601, .055)))
+      r.cyl(steel, 0, 0, .16, .211, .1, 'z')
+    })
     for (const rad of [.413, .675, .917]) p.rim(alloy, 0, 0, .218, rad, .026, 'z', 16)
     for (const s of sides) p.at(0, 0, .238, [0, 0, s * pi / 4], () => p.box(steel, 0, 0, 0, 1.973, .043, .038))
   }, r)

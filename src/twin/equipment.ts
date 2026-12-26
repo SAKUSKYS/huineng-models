@@ -232,7 +232,7 @@ function cooler(p: Parts) {
   p.box(enamel, 0, 2.298, 0, 5.64, .164, 2.394, .037)
   p.box(blue, 0, 2.146, 0, 5.565, .141, 2.371)
   for (let i = 0; i < 3; i++) {
-    fan(p, (i - 1) * 1.816, 2.394, 0, .838)
+    fan(p, (i - 1) * 1.816, 2.394, 0, .838, true)
     const x = i * 1.439 - 1.945
     for (const s of sides) {
       louver(p, x, 1.31, s * 1.2, 1.324, 1.411, 18)
@@ -408,7 +408,8 @@ function buildEquipment(id: string, inBank: boolean): THREE.Group {
   const bounds = new THREE.Box3().setFromObject(group)
   const center = bounds.getCenter(new THREE.Vector3())
   if (inBank) center.x = 0
-  group.children.forEach(child => child.position.set(-center.x, -bounds.min.y, -center.z))
+  center.y = bounds.min.y
+  group.children.forEach(child => child.position.sub(center))
   group.userData.twinId = id
   group.name = id
   return group

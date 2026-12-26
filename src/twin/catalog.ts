@@ -12,7 +12,7 @@ export const zones = {
 
 export type Zone = keyof typeof zones
 export type Room = 'factory' | 'power'
-export type Selection = { zone: Zone; device?: string }
+export type Selection = { zone: Zone; device?: string; instance?: string }
 export type SwitchStates = Record<string, 0 | 1 | undefined>
 export type PinReading = { point: string; name: string; value: string; state: 'good' | 'alarm' | 'empty' }
 export type Pin = Omit<PinReading, 'point'> & { id: string; point?: string; rows?: PinReading[]; group?: string }
@@ -37,11 +37,11 @@ export const energyEquipment = [
   { id: 'ess1', name: '储能系统', model: '储能区', key: 'p', zone: 'storage' },
 ] as const
 export function viewedDevice(view: Selection) {
-  return view.device ?? energyEquipment.find(item => item.zone === view.zone)?.id
+  return view.instance ?? view.device ?? energyEquipment.find(item => item.zone === view.zone)?.id
 }
 export const findDevice = (id?: string | null) => equipment.find(item => item.id === id)
 export function selection(zone?: string | null, device?: string | null): Selection {
-  if (isSolarProject) return { zone: 'solar' }
+  if (isSolarProject) return device && /^pv\d+$/.test(device) ? { zone: 'solar', instance: device } : { zone: 'solar' }
   if (isStorageProject) return { zone: 'storage' }
   const match = findDevice(device)
   if (isDistributionProject) return match ? { zone: 'power', device: match.id } : { zone: 'power' }
@@ -154,7 +154,11 @@ export function livePins(points: Point[], telemetry: Telemetry | undefined, erro
       return entry ? [pinReading(entry, values.get(id), labels[id])] : []
     }).slice(0, 8)
   }
-  const devices = [...(isEnergyProject ? [] : equipment), ...energyEquipment.filter(item => !isDistributionProject && registry.has(item.id))].map(item => {
+  const renewable = isSolarProject
+    ? [...registry].filter(id => /^pv\d+$/.test(id)).map(id => ({ ...energyEquipment[0], id,
+      name: entries.get(id + '.p')?.device || energyEquipment[0].name }))
+    : energyEquipment.filter(item => !isDistributionProject && registry.has(item.id))
+  const devices = [...(isEnergyProject ? [] : equipment), ...renewable].map(item => {
     const statePoint = values.get(item.id + '.s')?.value
     if (statePoint === 0 || statePoint === 1) switches[item.id] = statePoint
     const id = item.id + '.' + item.key

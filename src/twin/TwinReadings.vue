@@ -90,7 +90,7 @@ const metric = computed(() => {
   if (factory.value) return { title: '厂房总负荷', label: '三路合计', value: total.value, unit: 'kW' }
   if (!deviceId.value) return { title: '总进线负荷', label: '有功功率', value: reading(id), unit: 'kW' }
   const title = primary.value?.device || findDevice(deviceId.value)?.name || energyEquipment.find(item => item.id === deviceId.value)?.name || '设备读数'
-  const label = id === 'pv1.p' ? '光伏出力' : id === 'ess1.p' ? '储能功率' : primary.value ? pointName(primary.value) : '—'
+  const label = /^pv\d+\.p$/.test(id) ? '光伏出力' : id === 'ess1.p' ? '储能功率' : primary.value ? pointName(primary.value) : '—'
   return { title, label, value: reading(id), unit: primary.value?.unit ?? (id.endsWith('.p') ? 'kW' : '') }
 })
 const status = computed(() => {
@@ -106,8 +106,8 @@ const status = computed(() => {
     const kw = reading('ess1.p')
     if (kw !== undefined) return kw > 0 ? '放电中' : kw < 0 ? '充电中' : '待机'
   }
-  if (deviceId.value === 'pv1') {
-    const kw = reading('pv1.p')
+  if (/^pv\d+$/.test(deviceId.value)) {
+    const kw = reading(deviceId.value + '.p')
     if (kw !== undefined) return kw > 0 ? '发电中' : '无出力'
   }
   return '采集正常'
