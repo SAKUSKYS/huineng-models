@@ -135,9 +135,9 @@ onBeforeUnmount(() => { active = false; viewer?.dispose() })
       </div>
       <button v-if="model.device && pages.length" v-show="!inspected" class="mp-inspect" type="button" @click="inspect(model.device)">查看仪表</button>
       <button v-if="hasRotors && !still && !inspected" class="mp-rotors" type="button"
-        :aria-pressed="spinning" :title="spinning ? '暂停叶轮演示，转速仅供示意' : '播放叶轮演示，转速仅供示意'"
+        :aria-pressed="spinning" :title="spinning ? '暂停叶轮动画，转速仅供示意' : '播放叶轮动画，转速仅供示意'"
         @click="viewer?.setRotors(!spinning)">
-        <Pause v-if="spinning" :size="14" /><Play v-else :size="14" />{{ spinning ? '暂停演示' : '叶轮演示' }}
+        <Pause v-if="spinning" :size="14" /><Play v-else :size="14" />{{ spinning ? '暂停动画' : '叶轮动画' }}
       </button>
       <Transition name="meter">
         <MeterPanel v-if="inspected" :id="inspected" :frame="frame" :pages="pages" :index="index" :bit="switches[inspected]"
