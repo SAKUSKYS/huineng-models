@@ -27,7 +27,11 @@
   display: flex; align-items: center;
 }
 .twin-header { min-height: 38px; gap: 14px; }
-.twin-header h1 { margin: 0; font-size: 26px; line-height: 1.3; font-weight: 700; }
+.twin-header h1 { align-self: start; flex: none; margin: 0; font-size: 26px; line-height: 1.3; font-weight: 670; }
+@media (max-width: 850px) {
+  .twin-layout { padding-inline: 12px; }
+  .twin-header h1 { font-size: 23px; }
+}
 .twin-subhead, .twin-time { color: var(--theme-text-muted); font-size: 13px; }
 .twin-subhead { gap: 6px; border-left: 1px solid var(--tw-line); padding-left: 14px; }
 .twin-health {
@@ -136,7 +140,6 @@
   .twin-page .twin-rack { grid-row: 3; }
   .twin-page .twin-readings { grid-row: 4; height: 580px; }
   .twin-header { gap: 10px; }
-  .twin-header h1 { font-size: 22px; }
 }
 @container twin-page (width < 910px) {
   .twin-header .twin-action { padding: 0 8px; }
@@ -161,7 +164,7 @@
 }
 @container twin-page (width < 540px) {
   .twin-subhead { font-size: 11px; padding-left: 7px; }
-  .twin-layout { padding-inline: 8px; }
-  .twin-header h1 { font-size: 20px; }
+  .twin-header { gap: 6px; }
+  .twin-time { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .twin-time { font-size: 12px; }
 }
